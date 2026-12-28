@@ -1,12 +1,12 @@
-# Outpost releases
+# Outpost
 
-Public installers and website for [Outpost](https://xentixar.github.io/outpost-releases/), the offline-first API client for humans and AI agents.
+Public installers and website for [Outpost](https://xentixar.github.io/outpost/), the offline-first API client for humans and AI agents.
 
 The app source is private. This repo holds the release files and the website.
 
 ## Download
 
-Use the [download page](https://xentixar.github.io/outpost-releases/download/) or go to the [latest release](https://github.com/xentixar/outpost-releases/releases/latest).
+Use the [download page](https://xentixar.github.io/outpost/download/) or go to the [latest release](https://github.com/xentixar/outpost/releases/latest).
 
 | OS | Files |
 |---|---|
@@ -26,11 +26,11 @@ The site is in [`site/`](site), built with Astro and Tailwind. Pushing a change 
 ```bash
 cd site
 npm install
-npm run dev      # http://localhost:4321/outpost-releases/
+npm run dev      # http://localhost:4321/outpost/
 npm test
 npm run build    # output in site/dist
 ```
 
-The site is served under `/outpost-releases/`, so write internal links with `url("/page/")` from `src/lib/paths.ts`. In Markdown docs, use relative links.
+The site is served under `/outpost/`, so write internal links with `url("/page/")` from `src/lib/paths.ts`. In Markdown docs, use relative links.
 
 The app screenshots in `site/public/` come in light and dark pairs and use made-up data.

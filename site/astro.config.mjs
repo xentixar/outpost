@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: "https://xentixar.github.io",
   // GitHub Pages serves a project repo under its name.
-  base: "/outpost-releases",
+  base: "/outpost",
   trailingSlash: "always",
   markdown: {
     shikiConfig: { themes: { light: "github-light", dark: "github-dark" } },

@@ -1,5 +1,5 @@
 /** Public releases-only repo - binaries live here; app source stays private. */
-export const RELEASES_REPO = "xentixar/outpost-releases";
+export const RELEASES_REPO = "xentixar/outpost";
 export const RELEASES_API = `https://api.github.com/repos/${RELEASES_REPO}/releases`;
 export const RELEASES_LATEST_API = `${RELEASES_API}/latest`;
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases`;
