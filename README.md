@@ -1,46 +1,34 @@
 # Outpost releases
 
-Public installers for [Outpost](https://outpost-api-client.vercel.app), the offline-first API client for humans and AI agents.
+Public installers and website for [Outpost](https://xentixar.github.io/outpost-releases/), the offline-first API client for humans and AI agents.
 
-The app source is private. This repo only hosts release binaries so the marketing site can link downloads without exposing the codebase.
+The app source is private. This repo holds the release files and the website.
 
 ## Download
 
-Go to the [latest release](https://github.com/xentixar/outpost-releases/releases/latest).
+Use the [download page](https://xentixar.github.io/outpost-releases/download/) or go to the [latest release](https://github.com/xentixar/outpost-releases/releases/latest).
 
-| OS | Assets |
+| OS | Files |
 |---|---|
 | Linux | `.deb`, `.AppImage`, `.rpm` |
 | Windows | `.msi`, `-setup.exe` |
 | macOS Apple Silicon | `_aarch64.dmg` |
 | macOS Intel | `_x64.dmg` |
 
-## Publishing a new release
+## Releases
 
-Mirror a private build into this public repo. From a machine with `gh` authenticated:
+Pushing a `v*` tag in the private app repo builds the installers and publishes them here. The website's download and changelog pages read this repo's releases through the GitHub API, so a new release shows up without redeploying the site. To change the changelog, edit the release notes.
 
-```bash
-# Copy an existing release from the private app repo:
-VERSION=v1.2.0
-gh release download "$VERSION" --repo xentixar/outpost --dir ./assets
-gh release create "$VERSION" --repo xentixar/outpost-releases \
-  --title "Outpost $VERSION" \
-  --notes-file <(gh release view "$VERSION" --repo xentixar/outpost --json body -q .body) \
-  ./assets/*
-```
+## Website
 
-Or upload freshly built installers directly:
+The site is in [`site/`](site), built with Astro and Tailwind. Pushing a change there to `main` deploys it to GitHub Pages.
 
 ```bash
-gh release create v1.2.0 --repo xentixar/outpost-releases \
-  --title "Outpost v1.2.0" \
-  --notes "What's new in this release." \
-  ./Outpost_1.2.0_amd64.deb \
-  ./Outpost_1.2.0_amd64.AppImage \
-  ./Outpost_1.2.0_x64_en-US.msi \
-  ./Outpost_1.2.0_x64-setup.exe \
-  ./Outpost_1.2.0_aarch64.dmg \
-  ./Outpost_1.2.0_x64.dmg
+cd site
+npm install
+npm run dev      # http://localhost:4321/outpost-releases/
+npm test
+npm run build    # output in site/dist
 ```
 
-The website `/download` and `/changelog` pages read this repo via the GitHub API, so publishing a release updates them with no redeploy.
+The site is served under `/outpost-releases/`, so write internal links with `url("/page/")` from `src/lib/paths.ts`. In Markdown docs, use relative links.

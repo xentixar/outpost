@@ -1,0 +1,95 @@
+---
+import Base from "../layouts/Base.astro";
+import { RELEASES_PAGE } from "../lib/releases";
+---
+
+<Base
+  title="Changelog - Outpost"
+  description="Release notes and version history for Outpost."
+  ogPath="/changelog/"
+>
+  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+    <h1 class="text-4xl font-semibold tracking-tight">Changelog</h1>
+    <p class="mt-3 text-mute">
+      Version history from our public releases channel.
+    </p>
+
+    <div id="changelog-list" class="mt-10 space-y-8">
+      <p class="text-sm text-mute">Loading releases…</p>
+    </div>
+
+    <p id="changelog-fallback" class="mt-8 hidden text-sm text-mute">
+      Couldn't load releases.
+      <a
+        href={RELEASES_PAGE}
+        class="text-accent hover:text-fg underline underline-offset-2"
+        >View on GitHub →</a
+      >
+    </p>
+  </section>
+</Base>
+
+<script>
+  import {
+    RELEASES_API,
+    RELEASES_PAGE,
+    formatDate,
+    renderReleaseMarkdown,
+    type GhRelease,
+  } from "../lib/releases";
+
+  const CACHE_KEY = "outpost:releases-list";
+
+  async function loadReleases(): Promise<GhRelease[] | null> {
+    try {
+      const cached = sessionStorage.getItem(CACHE_KEY);
+      if (cached) return JSON.parse(cached) as GhRelease[];
+    } catch {
+      /* ignore */
+    }
+
+    const res = await fetch(`${RELEASES_API}?per_page=20`, {
+      headers: { Accept: "application/vnd.github+json" },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as GhRelease[];
+    try {
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
+    } catch {
+      /* ignore */
+    }
+    return data;
+  }
+
+  const list = document.getElementById("changelog-list");
+  const fallback = document.getElementById("changelog-fallback");
+  const releases = await loadReleases();
+
+  if (!list) {
+    /* noop */
+  } else if (!releases || releases.length === 0) {
+    list.innerHTML =
+      '<p class="text-sm text-mute">No releases published yet.</p>';
+    fallback?.classList.remove("hidden");
+  } else {
+    list.innerHTML = releases
+      .map((r) => {
+        const title = r.name || r.tag_name;
+        const date = formatDate(r.published_at);
+        const body = r.body?.trim()
+          ? renderReleaseMarkdown(r.body)
+          : "<p class=\"text-mute\">No notes for this release.</p>";
+        return `<article class="rounded-2xl border border-line bg-ink-2/50 p-6">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <h2 class="text-xl font-semibold tracking-tight">
+              <a href="${r.html_url}" class="hover:text-accent transition-colors" rel="noopener noreferrer" target="_blank">${title}</a>
+            </h2>
+            <span class="rounded-md bg-ink-3 px-2 py-0.5 font-mono text-xs text-accent">${r.tag_name}</span>
+            ${date ? `<time class="text-sm text-mute">${date}</time>` : ""}
+          </div>
+          <div class="prose mt-4 text-sm">${body}</div>
+        </article>`;
+      })
+      .join("");
+  }
+</script>

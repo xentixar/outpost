@@ -1,0 +1,53 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { url } from "../../lib/paths";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((doc) => ({
+    params: { slug: doc.id },
+    props: { doc },
+  }));
+}
+
+const { doc } = Astro.props;
+const { Content } = await render(doc);
+const all = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base
+  title={`${doc.data.title} - Outpost Docs`}
+  description={doc.data.description}
+  ogPath={`/docs/${doc.id}/`}
+>
+  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div class="grid gap-10 lg:grid-cols-[220px_1fr]">
+      <aside class="lg:sticky lg:top-20 lg:self-start">
+        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">
+          Docs
+        </p>
+        <nav class="flex flex-col gap-1 text-sm">
+          {
+            all.map((d) => (
+              <a
+                href={url(`/docs/${d.id}/`)}
+                class:list={[
+                  "rounded-lg px-3 py-2 transition-colors",
+                  d.id === doc.id
+                    ? "bg-accent/10 text-accent font-medium"
+                    : "text-mute hover:text-fg hover:bg-ink-2",
+                ]}
+              >
+                {d.data.title}
+              </a>
+            ))
+          }
+        </nav>
+      </aside>
+      <article class="prose max-w-none">
+        <Content />
+      </article>
+    </div>
+  </div>
+</Base>
