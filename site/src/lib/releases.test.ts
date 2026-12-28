@@ -6,6 +6,7 @@ describe("classifyAsset", () => {
   it("maps linux packages", () => {
     assert.equal(classifyAsset("Outpost_1.0.0_amd64.deb"), "linux-deb");
     assert.equal(classifyAsset("Outpost_1.0.0_amd64.AppImage"), "linux-appimage");
+    assert.equal(classifyAsset("Outpost-1.1.0-1.x86_64.rpm"), "linux-rpm");
   });
 
   it("maps windows installers", () => {
@@ -25,8 +26,7 @@ describe("classifyAsset", () => {
     assert.equal(classifyAsset("Outpost.app.tar.gz.sig"), null);
   });
 
-  it("ignores .rpm and auto-updater .app.tar.gz artifacts", () => {
-    assert.equal(classifyAsset("Outpost-1.1.0-1.x86_64.rpm"), null);
+  it("ignores auto-updater .app.tar.gz artifacts", () => {
     assert.equal(classifyAsset("Outpost.app_aarch64.tar.gz"), null);
     assert.equal(classifyAsset("Outpost.app_x64.tar.gz"), null);
   });

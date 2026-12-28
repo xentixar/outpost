@@ -4,50 +4,77 @@ import Base from "../../layouts/Base.astro";
 import { url } from "../../lib/paths";
 
 export async function getStaticPaths() {
-  const docs = await getCollection("docs");
-  return docs.map((doc) => ({
+  const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+  return docs.map((doc, i) => ({
     params: { slug: doc.id },
-    props: { doc },
+    props: { doc, docs, previous: docs[i - 1], next: docs[i + 1] },
   }));
 }
 
-const { doc } = Astro.props;
-const { Content } = await render(doc);
-const all = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+const { doc, docs, previous, next } = Astro.props;
+const { Content, headings } = await render(doc);
+const sections = headings.filter((h) => h.depth === 2);
 ---
 
 <Base
-  title={`${doc.data.title} - Outpost Docs`}
+  title={`${doc.data.title} - Outpost docs`}
   description={doc.data.description}
   ogPath={`/docs/${doc.id}/`}
 >
-  <div class="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-    <div class="grid gap-10 lg:grid-cols-[220px_1fr]">
-      <aside class="lg:sticky lg:top-20 lg:self-start">
-        <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-mute">
-          Docs
-        </p>
-        <nav class="flex flex-col gap-1 text-sm">
-          {
-            all.map((d) => (
+  <div class="wrap grid gap-x-12 gap-y-8 pt-8 lg:grid-cols-[12rem_minmax(0,1fr)] lg:pt-14 xl:grid-cols-[12rem_minmax(0,1fr)_12rem]">
+    <nav class="lg:sticky lg:top-24 lg:self-start" aria-label="Docs">
+      <ul class="flex gap-1 border-b border-line pb-4 lg:flex-col lg:border-0 lg:pb-0">
+        {
+          docs.map((d) => (
+            <li>
               <a
                 href={url(`/docs/${d.id}/`)}
-                class:list={[
-                  "rounded-lg px-3 py-2 transition-colors",
-                  d.id === doc.id
-                    ? "bg-accent/10 text-accent font-medium"
-                    : "text-mute hover:text-fg hover:bg-ink-2",
-                ]}
+                aria-current={d.id === doc.id ? "page" : undefined}
+                class="block rounded-md px-3 py-2 text-mute hover:text-fg aria-[current]:bg-accent-tint aria-[current]:font-medium aria-[current]:text-fg"
               >
                 {d.data.title}
               </a>
-            ))
-          }
-        </nav>
-      </aside>
-      <article class="prose max-w-none">
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+    <div class="max-w-2xl min-w-0">
+      <article class="prose">
         <Content />
       </article>
+      <nav class="mt-14 flex justify-between gap-6 border-t border-line pt-6" aria-label="More docs">
+        {previous && <a class="link" href={url(`/docs/${previous.id}/`)}>Back: {previous.data.title}</a>}
+        {next && <a class="link ml-auto" href={url(`/docs/${next.id}/`)}>Next: {next.data.title}</a>}
+      </nav>
     </div>
+    <nav class="sticky top-24 hidden self-start text-sm xl:block" aria-label="On this page">
+      <p class="mb-3 font-semibold">On this page</p>
+      <ul class="space-y-2.5">
+        {sections.map((h) => <li><a class="text-mute hover:text-fg" href={`#${h.slug}`}>{h.text}</a></li>)}
+      </ul>
+    </nav>
   </div>
 </Base>
+
+<script>
+  for (const pre of document.querySelectorAll<HTMLElement>(".prose pre")) {
+    const box = document.createElement("div");
+    box.className = "relative";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy-btn absolute top-2.5 right-2.5";
+    button.textContent = "Copy";
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.innerText.trimEnd());
+        button.textContent = "Copied";
+      } catch {
+        button.textContent = "Couldn’t copy";
+      }
+      window.setTimeout(() => (button.textContent = "Copy"), 1500);
+    });
+    pre.replaceWith(box);
+    box.append(pre, button);
+  }
+</script>

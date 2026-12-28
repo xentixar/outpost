@@ -32,3 +32,5 @@ npm run build    # output in site/dist
 ```
 
 The site is served under `/outpost-releases/`, so write internal links with `url("/page/")` from `src/lib/paths.ts`. In Markdown docs, use relative links.
+
+The app screenshots in `site/public/` come in light and dark pairs and use made-up data.

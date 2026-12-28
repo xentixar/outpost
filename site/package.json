@@ -13,6 +13,7 @@
     "test": "node --experimental-strip-types --test src/lib/releases.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/schibsted-grotesk": "^6.0.1",
     "@tailwindcss/vite": "^4.3.3",
     "astro": "^7.1.1",
     "tailwindcss": "^4.3.3"

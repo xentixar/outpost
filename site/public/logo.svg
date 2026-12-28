@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1250 1250">
+  <defs>
+    <linearGradient id="fold" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#60030b"/>
+      <stop offset=".55" stop-color="#b80020"/>
+      <stop offset="1" stop-color="#630014"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" y1=".2" x2=".8" y2=".65">
+      <stop stop-color="#ff5100"/>
+      <stop offset=".6" stop-color="#fa2200"/>
+      <stop offset="1" stop-color="#ff5900"/>
+    </linearGradient>
+    <linearGradient id="orange" x1=".45" y1="0" x2=".85" y2=".75">
+      <stop stop-color="#ffab00"/>
+      <stop offset="1" stop-color="#fa3200"/>
+    </linearGradient>
+    <path id="inside" fill="url(#fold)" d="M690 330 810 405Q875 445 875 520V710L1166 420Q1145 285 1010 210L865 190Z"/>
+    <path id="band" d="M1125 325Q1060 235 940 235Q900 235 865 254L435 493Q395 515 365 545L155 758Q82 833 125 925Q65 845 65 745V510Q65 422 133 354L327 160Q400 87 500 87H860Q900 87 931 118L1085 272Q1110 297 1125 325Z"/>
+  </defs>
+  <use href="#inside"/>
+  <use href="#inside" transform="rotate(180 625 625)"/>
+  <use href="#band" fill="url(#red)"/>
+  <use href="#band" transform="rotate(180 625 625)" fill="url(#orange)"/>
+</svg>

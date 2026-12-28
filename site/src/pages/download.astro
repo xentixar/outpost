@@ -1,157 +1,33 @@
 ---
 import Base from "../layouts/Base.astro";
-import { PLATFORMS, RELEASES_PAGE } from "../lib/releases";
+import Downloads from "../components/Downloads.astro";
+import { url } from "../lib/paths";
+import { releases } from "../lib/release-data";
+import { RELEASES_PAGE, formatDate } from "../lib/releases";
+
+const latest = releases[0];
 ---
 
 <Base
   title="Download Outpost"
-  description="Download Outpost for Linux, Windows, or macOS. Installers are published to our public releases channel."
+  description="Download Outpost for Windows, macOS or Linux."
   ogPath="/download/"
 >
-  <section class="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-    <div class="max-w-2xl">
-      <h1 class="text-4xl font-semibold tracking-tight">Download Outpost</h1>
-      <p class="mt-3 text-mute">
-        Native installers for your platform. We detect your OS and highlight the
-        best match.
-      </p>
-      <p id="release-meta" class="mt-2 text-sm text-mute">Loading latest release…</p>
-    </div>
-
-    <div
-      id="download-cards"
-      class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    >
-      {
-        PLATFORMS.map((p) => (
-          <article
-            data-platform={p.id}
-            data-os={p.os}
-            class="download-card flex flex-col rounded-2xl border border-line bg-ink-2/60 p-5 transition-colors"
-          >
-            <div class="flex items-start justify-between gap-2">
-              <h2 class="font-semibold text-fg">{p.label}</h2>
-              <span
-                class="recommended hidden rounded-md bg-accent/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent"
-              >
-                Recommended
-              </span>
-            </div>
-            <p class="mt-2 text-sm text-mute asset-name">Waiting for release…</p>
-            <p class="my-2 text-xs text-mute asset-size"></p>
-            <a
-              href={RELEASES_PAGE}
-              class="asset-link mt-auto inline-flex items-center justify-center rounded-xl border border-line px-4 py-2.5 text-sm font-medium text-mute pointer-events-none opacity-50"
-              data-disabled="true"
-            >
-              Unavailable
-            </a>
-          </article>
-        ))
-      }
-    </div>
-
-    <p id="download-fallback" class="mt-8 hidden text-sm text-mute">
-      Couldn't load the latest release.
-      <a
-        href={RELEASES_PAGE}
-        class="text-accent hover:text-fg underline underline-offset-2"
-        >Browse releases on GitHub →</a
-      >
+  <div class="wrap pt-14 sm:pt-20">
+    <h1 class="text-4xl font-semibold tracking-tight sm:text-5xl">Download Outpost</h1>
+    <p class="mt-4 mb-10 text-lg text-mute">
+      <span data-version
+        >{
+          latest &&
+            `Version ${latest.tag_name.replace(/^v/, "")}, released ${formatDate(latest.published_at)}.`
+        }</span
+      >{" "}
+      <a class="link" href={url("/changelog/")}>See what’s new</a>
     </p>
-  </section>
+    <Downloads />
+    <p class="mt-8 max-w-2xl text-mute">
+      After installing, follow <a class="link" href={url("/docs/getting-started/")}>Getting started</a>.
+      Older versions are on <a class="link" href={RELEASES_PAGE}>GitHub</a>.
+    </p>
+  </div>
 </Base>
-
-<script>
-  import {
-    RELEASES_LATEST_API,
-    RELEASES_PAGE,
-    classifyReleaseAssets,
-    detectOs,
-    formatBytes,
-    formatDate,
-    type GhRelease,
-  } from "../lib/releases";
-
-  const CACHE_KEY = "outpost:latest-release";
-
-  async function loadLatest(): Promise<GhRelease | null> {
-    try {
-      const cached = sessionStorage.getItem(CACHE_KEY);
-      if (cached) return JSON.parse(cached) as GhRelease;
-    } catch {
-      /* ignore */
-    }
-
-    const res = await fetch(RELEASES_LATEST_API, {
-      headers: { Accept: "application/vnd.github+json" },
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as GhRelease;
-    try {
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify(data));
-    } catch {
-      /* ignore */
-    }
-    return data;
-  }
-
-  const meta = document.getElementById("release-meta");
-  const fallback = document.getElementById("download-fallback");
-  const os = detectOs();
-
-  for (const card of document.querySelectorAll<HTMLElement>(".download-card")) {
-    if (card.dataset.os === os) {
-      card.classList.add("border-accent/50", "bg-accent/5", "ring-1", "ring-accent/20");
-      card.querySelector(".recommended")?.classList.remove("hidden");
-    }
-  }
-
-  const release = await loadLatest();
-  if (!release) {
-    meta && (meta.textContent = "No release published yet.");
-    fallback?.classList.remove("hidden");
-  } else {
-    const tag = release.tag_name;
-    const date = formatDate(release.published_at);
-    meta &&
-      (meta.innerHTML = `Latest: <span class="text-fg font-medium">${tag}</span>${
-        date ? ` · ${date}` : ""
-      } · <a class="text-accent hover:text-fg" href="${release.html_url}" rel="noopener noreferrer" target="_blank">Release notes</a>`);
-
-    const classified = classifyReleaseAssets(release.assets);
-    for (const asset of classified) {
-      const card = document.querySelector<HTMLElement>(
-        `.download-card[data-platform="${asset.platformId}"]`,
-      );
-      if (!card) continue;
-      const nameEl = card.querySelector(".asset-name");
-      const sizeEl = card.querySelector(".asset-size");
-      const link = card.querySelector<HTMLAnchorElement>(".asset-link");
-      if (nameEl) nameEl.textContent = asset.name;
-      if (sizeEl) sizeEl.textContent = formatBytes(asset.size);
-      if (link) {
-        link.href = asset.url;
-        link.textContent = "Download";
-        link.classList.remove(
-          "pointer-events-none",
-          "opacity-50",
-          "text-mute",
-          "border-line",
-        );
-        link.classList.add("bg-accent", "text-ink", "border-transparent", "hover:bg-accent/90");
-        link.removeAttribute("data-disabled");
-      }
-    }
-
-    // leave unavailable cards pointing at releases page
-    for (const card of document.querySelectorAll<HTMLElement>(".download-card")) {
-      const link = card.querySelector<HTMLAnchorElement>(".asset-link");
-      if (link?.dataset.disabled === "true") {
-        link.href = RELEASES_PAGE;
-        link.textContent = "See all releases";
-        link.classList.remove("pointer-events-none", "opacity-50");
-      }
-    }
-  }
-</script>

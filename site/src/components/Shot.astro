@@ -1,0 +1,27 @@
+---
+import { url } from "../lib/paths";
+
+interface Props {
+  /** File name in public/ without `-light.webp` or `-dark.webp`. */
+  name: string;
+  alt: string;
+  width: number;
+  height: number;
+  eager?: boolean;
+  class?: string;
+}
+const { name, alt, width, height, eager = false, class: className } = Astro.props;
+---
+
+<picture>
+  <source srcset={url(`/${name}-dark.webp`)} media="(prefers-color-scheme: dark)" />
+  <img
+    src={url(`/${name}-light.webp`)}
+    alt={alt}
+    width={width}
+    height={height}
+    loading={eager ? "eager" : "lazy"}
+    fetchpriority={eager ? "high" : undefined}
+    class={className}
+  />
+</picture>

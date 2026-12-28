@@ -4,45 +4,45 @@ export const RELEASES_API = `https://api.github.com/repos/${RELEASES_REPO}/relea
 export const RELEASES_LATEST_API = `${RELEASES_API}/latest`;
 export const RELEASES_PAGE = `https://github.com/${RELEASES_REPO}/releases`;
 
+export type Os = "linux" | "windows" | "macos";
+
 export type PlatformId =
-  | "linux-deb"
   | "linux-appimage"
-  | "windows-msi"
+  | "linux-deb"
+  | "linux-rpm"
   | "windows-exe"
+  | "windows-msi"
   | "macos-arm"
   | "macos-intel";
 
-export type Platform = {
-  id: PlatformId;
-  label: string;
-  os: "linux" | "windows" | "macos";
-  arch?: "arm64" | "x64";
-  extHint: string;
-};
+export type Platform = { id: PlatformId; label: string; hint: string };
 
-export const PLATFORMS: Platform[] = [
-  { id: "linux-deb", label: "Linux (.deb)", os: "linux", extHint: ".deb" },
+/** Every download, by system. The first file of each is the usual choice. */
+export const SYSTEMS: { os: Os; label: string; files: Platform[] }[] = [
   {
-    id: "linux-appimage",
-    label: "Linux (.AppImage)",
+    os: "windows",
+    label: "Windows",
+    files: [
+      { id: "windows-exe", label: "Installer", hint: ".exe" },
+      { id: "windows-msi", label: "MSI package", hint: ".msi" },
+    ],
+  },
+  {
+    os: "macos",
+    label: "macOS",
+    files: [
+      { id: "macos-arm", label: "Apple silicon", hint: ".dmg, M1 and newer" },
+      { id: "macos-intel", label: "Intel", hint: ".dmg" },
+    ],
+  },
+  {
     os: "linux",
-    extHint: ".AppImage",
-  },
-  { id: "windows-msi", label: "Windows (.msi)", os: "windows", extHint: ".msi" },
-  { id: "windows-exe", label: "Windows (.exe)", os: "windows", extHint: ".exe" },
-  {
-    id: "macos-arm",
-    label: "macOS Apple Silicon",
-    os: "macos",
-    arch: "arm64",
-    extHint: ".dmg",
-  },
-  {
-    id: "macos-intel",
-    label: "macOS Intel",
-    os: "macos",
-    arch: "x64",
-    extHint: ".dmg",
+    label: "Linux",
+    files: [
+      { id: "linux-appimage", label: "AppImage", hint: "any distribution" },
+      { id: "linux-deb", label: "Debian, Ubuntu", hint: ".deb" },
+      { id: "linux-rpm", label: "Fedora, openSUSE", hint: ".rpm" },
+    ],
   },
 ];
 
@@ -62,6 +62,7 @@ export function classifyAsset(filename: string): PlatformId | null {
 
   if (name.endsWith(".deb")) return "linux-deb";
   if (name.endsWith(".appimage")) return "linux-appimage";
+  if (name.endsWith(".rpm")) return "linux-rpm";
   if (name.endsWith(".msi")) return "windows-msi";
   // setup / nsis installers; skip plain unsigned helper binaries if ambiguous
   if (name.endsWith(".exe") && !name.includes("uninstall")) return "windows-exe";
@@ -92,9 +93,11 @@ export function classifyAsset(filename: string): PlatformId | null {
   return null;
 }
 
-export function detectOs(): "linux" | "windows" | "macos" | "unknown" {
+export function detectOs(): Os | "unknown" {
   if (typeof navigator === "undefined") return "unknown";
   const ua = navigator.userAgent.toLowerCase();
+  // Phones report Linux or Mac, but have no installer.
+  if (/android|iphone|ipad/.test(ua)) return "unknown";
   const platform = (navigator.platform || "").toLowerCase();
   if (platform.includes("mac") || ua.includes("mac")) return "macos";
   if (platform.includes("win") || ua.includes("win")) return "windows";
@@ -143,7 +146,7 @@ export function formatBytes(n: number): string {
 export function formatDate(iso: string | null): string {
   if (!iso) return "";
   try {
-    return new Date(iso).toLocaleDateString(undefined, {
+    return new Date(iso).toLocaleDateString("en", {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -153,15 +156,35 @@ export function formatDate(iso: string | null): string {
   }
 }
 
+function escape(s: string): string {
+  return s
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+/** The changelog list. Used at build time and again when newer data arrives. */
+export function renderReleases(releases: GhRelease[]): string {
+  return releases
+    .map((r) => {
+      const notes = r.body?.trim()
+        ? renderReleaseMarkdown(r.body)
+        : "<p>No notes for this release.</p>";
+      return `<article id="${escape(r.tag_name)}" class="grid gap-x-10 gap-y-4 border-t border-line py-10 md:grid-cols-[11rem_1fr]">
+        <header class="md:sticky md:top-24 md:self-start">
+          <h2 class="text-2xl font-semibold tracking-tight">${escape(r.tag_name.replace(/^v/, ""))}</h2>
+          <p class="mt-1 text-sm text-mute">${formatDate(r.published_at)}</p>
+          <a class="link mt-3 inline-block text-sm" href="${escape(r.html_url)}">Files on GitHub</a>
+        </header>
+        <div class="prose notes max-w-2xl">${notes}</div>
+      </article>`;
+    })
+    .join("");
+}
+
 /** Tiny markdown → HTML for release notes (headings, lists, code, links, paragraphs). */
 export function renderReleaseMarkdown(md: string): string {
-  const escape = (s: string) =>
-    s
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
   const inline = (s: string) =>
     escape(s)
       .replace(/`([^`]+)`/g, "<code>$1</code>")

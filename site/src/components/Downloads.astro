@@ -1,0 +1,90 @@
+---
+import { releases } from "../lib/release-data";
+import {
+  RELEASES_PAGE,
+  SYSTEMS,
+  classifyReleaseAssets,
+  formatBytes,
+} from "../lib/releases";
+
+const assets = classifyReleaseAssets(releases[0]?.assets ?? []);
+---
+
+<div class="grid border-y border-line md:grid-cols-3 md:divide-x md:divide-line" data-downloads>
+  {
+    SYSTEMS.map((system) => (
+      <section
+        data-os={system.os}
+        class="group border-line py-8 not-first:border-t md:px-8 md:not-first:border-t-0 md:first:pl-0 md:last:pr-0"
+      >
+        <h2 class="flex items-baseline justify-between text-xl font-semibold tracking-tight">
+          {system.label}
+          <span class="hidden text-sm font-normal text-accent-text group-data-[yours]:inline">Your system</span>
+        </h2>
+        <ul class="mt-4 space-y-2.5">
+          {system.files.map((file, i) => {
+            const asset = assets.find((a) => a.platformId === file.id);
+            return (
+              <li>
+                <a
+                  data-platform={file.id}
+                  href={asset?.url ?? RELEASES_PAGE}
+                  class:list={[
+                    "flex min-h-16 items-center justify-between gap-4 rounded-md border border-line-strong px-4 py-2.5 transition-colors hover:border-fg",
+                    i === 0 && "group-data-[yours]:border-accent group-data-[yours]:bg-accent-tint",
+                  ]}
+                >
+                  <span>
+                    <span class="block font-medium">{file.label}</span>
+                    <span class="block text-sm text-mute">
+                      {file.hint}
+                      <span data-size>{asset && ` · ${formatBytes(asset.size)}`}</span>
+                    </span>
+                  </span>
+                  <svg class="shrink-0 text-accent-text" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 3v10m0 0 4-4m-4 4L6 9M4 17h12" />
+                  </svg>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<script>
+  import {
+    RELEASES_LATEST_API,
+    classifyReleaseAssets,
+    detectOs,
+    formatBytes,
+    formatDate,
+    type GhRelease,
+  } from "../lib/releases";
+
+  document
+    .querySelector(`[data-downloads] [data-os="${detectOs()}"]`)
+    ?.setAttribute("data-yours", "");
+
+  /** The page already lists the release it was built with; this picks up newer ones. */
+  async function update() {
+    const res = await fetch(RELEASES_LATEST_API);
+    if (!res.ok) return;
+    const release = (await res.json()) as GhRelease;
+    for (const asset of classifyReleaseAssets(release.assets)) {
+      const link = document.querySelector<HTMLAnchorElement>(
+        `[data-platform="${asset.platformId}"]`,
+      );
+      if (!link) continue;
+      link.href = asset.url;
+      link.querySelector("[data-size]")!.textContent = ` · ${formatBytes(asset.size)}`;
+    }
+    const version = document.querySelector("[data-version]");
+    if (version) {
+      version.textContent = `Version ${release.tag_name.replace(/^v/, "")}, released ${formatDate(release.published_at)}.`;
+    }
+  }
+  void update().catch(() => undefined);
+</script>

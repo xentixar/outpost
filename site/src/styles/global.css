@@ -1,107 +1,158 @@
 @import "tailwindcss";
+@import "@fontsource-variable/schibsted-grotesk";
 
+/* The desktop app's neutrals and orange. Dark values are below. */
 @theme {
-  --color-ink: #07090c;
-  --color-ink-2: #0d1117;
-  --color-ink-3: #151b24;
-  --color-line: #243041;
-  --color-mute: #8b9bb4;
-  --color-soft: #c4d0e0;
-  --color-fg: #eef3f9;
-  --color-accent: #24c8db;
-  --color-accent-dim: #1a8f9d;
-  --color-accent-glow: rgba(36, 200, 219, 0.18);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
-    Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Segoe UI Mono",
-    Menlo, Consolas, monospace;
+  --color-page: #ffffff;
+  --color-sunken: #f3f3f2;
+  --color-line: #e2e2df;
+  --color-line-strong: #c9c9c5;
+  --color-fg: #1c1d1f;
+  --color-mute: #5b5e63;
+  /* Fills keep white text readable; `accent-text` is for text on the page. */
+  --color-accent: #cc4408;
+  --color-accent-hover: #b33a05;
+  --color-accent-text: #b83c08;
+  --color-accent-tint: #fbe9df;
+  --font-sans: "Schibsted Grotesk Variable", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono",
+    Consolas, "DejaVu Sans Mono", monospace;
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #1b1c1e;
+    --color-sunken: #242528;
+    --color-line: #34363a;
+    --color-line-strong: #4b4e54;
+    --color-fg: #ececee;
+    --color-mute: #a6a9af;
+    --color-accent-hover: #dc4f10;
+    --color-accent-text: #ff9b66;
+    --color-accent-tint: #43302a;
+  }
+
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark) !important;
+  }
 }
 
-body {
-  @apply bg-ink text-fg font-sans antialiased;
-  background-image:
-    radial-gradient(ellipse 80% 50% at 50% -20%, var(--color-accent-glow), transparent),
-    linear-gradient(to bottom, var(--color-ink), var(--color-ink));
-  min-height: 100vh;
+@layer base {
+  html {
+    color-scheme: light dark;
+    scroll-padding-top: 5rem;
+  }
+
+  body {
+    @apply bg-page font-sans text-base text-fg antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent-text;
+  }
+
+  ::selection {
+    background: var(--color-accent-tint);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
-::selection {
-  background: color-mix(in srgb, var(--color-accent) 35%, transparent);
-  color: var(--color-fg);
-}
+@layer components {
+  .wrap {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
 
-.prose {
-  @apply text-soft leading-relaxed;
-}
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 font-medium transition-colors;
+  }
 
-.prose h1 {
-  @apply text-fg text-3xl font-semibold tracking-tight mt-0 mb-4;
-}
+  .btn-primary {
+    @apply bg-accent text-white hover:bg-accent-hover;
+  }
 
-.prose h2 {
-  @apply text-fg text-xl font-semibold tracking-tight mt-10 mb-3;
-}
+  .btn-quiet {
+    @apply border border-line-strong text-fg hover:border-fg;
+  }
 
-.prose h3 {
-  @apply text-fg text-lg font-medium mt-8 mb-2;
-}
+  .link {
+    @apply font-medium text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text;
+  }
 
-.prose p {
-  @apply mb-4;
-}
+  .title {
+    @apply text-3xl font-semibold tracking-tight sm:text-4xl;
+  }
 
-.prose ul {
-  @apply list-disc pl-5 mb-4 space-y-1;
-}
+  .copy-btn {
+    @apply cursor-pointer rounded-md border border-line-strong bg-page px-2.5 py-1 font-sans text-xs font-medium text-fg hover:border-fg;
+  }
 
-.prose ol {
-  @apply list-decimal pl-5 mb-4 space-y-1;
-}
+  .prose {
+    @apply leading-7 text-fg;
+  }
+  .prose > :first-child {
+    @apply mt-0;
+  }
+  .prose h1 {
+    @apply mb-4 text-4xl font-semibold tracking-tight;
+  }
+  .prose h2 {
+    @apply mt-12 mb-3 text-2xl font-semibold tracking-tight;
+  }
+  .prose h3 {
+    @apply mt-8 mb-2 text-lg font-semibold;
+  }
+  .prose p,
+  .prose ul,
+  .prose ol {
+    @apply mb-4;
+  }
+  .prose ul {
+    @apply list-disc space-y-1.5 pl-5 marker:text-mute;
+  }
+  .prose ol {
+    @apply list-decimal space-y-1.5 pl-5 marker:text-mute;
+  }
+  .prose a {
+    @apply font-medium text-accent-text underline decoration-accent-text/40 underline-offset-4 hover:decoration-accent-text;
+  }
+  .prose code {
+    @apply rounded-sm bg-sunken px-1.5 py-0.5 font-mono text-[0.85em];
+  }
+  .prose pre {
+    @apply mb-5 rounded-lg border border-line p-4 pr-20 text-sm leading-6 wrap-anywhere whitespace-pre-wrap;
+    background: var(--color-sunken) !important;
+  }
+  .prose pre code {
+    @apply bg-transparent p-0 text-[1em];
+  }
+  .prose table {
+    @apply my-6 block w-full overflow-x-auto text-sm;
+  }
+  .prose th {
+    @apply border-b border-line-strong py-2 pr-8 text-left font-semibold;
+  }
+  .prose td {
+    @apply border-b border-line py-2.5 pr-8 align-top;
+  }
+  .prose td code {
+    @apply whitespace-nowrap;
+  }
 
-.prose a {
-  @apply text-accent underline underline-offset-2 hover:text-fg;
-}
-
-.prose code {
-  @apply font-mono text-sm text-accent bg-ink-3 px-1.5 py-0.5 rounded;
-}
-
-.prose pre {
-  @apply bg-ink-3 border border-line rounded-xl p-4 overflow-x-auto mb-4 text-sm;
-}
-
-.prose pre code {
-  @apply bg-transparent p-0 text-soft;
-}
-
-.prose strong {
-  @apply text-fg font-semibold;
-}
-
-.prose table {
-  @apply w-full my-6 text-sm border-collapse overflow-hidden rounded-xl border border-line;
-}
-
-.prose thead {
-  @apply bg-ink-3;
-}
-
-.prose th {
-  @apply px-4 py-2.5 text-left font-semibold text-fg border-b border-line;
-}
-
-.prose td {
-  @apply px-4 py-2.5 align-top border-b border-line text-soft;
-}
-
-.prose tbody tr:last-child td {
-  @apply border-b-0;
-}
-
-.prose td code {
-  @apply whitespace-nowrap;
+  /* Release notes sit under a version heading, so their own are smaller. */
+  .notes h2 {
+    @apply mt-7 mb-2 text-lg tracking-normal;
+  }
 }
